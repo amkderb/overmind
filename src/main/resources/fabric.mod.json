@@ -1,0 +1,33 @@
+{
+	"schemaVersion": 1,
+	"id": "overmind",
+	"version": "${version}",
+	"name": "OverMind",
+	"description": "An AI companion that talks with you in chat and plays your own character in vanilla survival: gathers, crafts, builds, eats, fights back and recovers its stuff. No cheats or commands.",
+	"authors": [
+		"Ace",
+		"Pally"
+	],
+	"contact": {
+		"sources": "https://github.com/amkderb/overmind"
+	},
+	"license": "MIT",
+	"environment": "client",
+	"entrypoints": {
+		"main": [
+			"com.ace.overmind.OverMind"
+		],
+		"client": [
+			"com.ace.overmind.client.OverMindClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.19.0",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	},
+	"recommends": {
+		"baritone": "*"
+	}
+}
