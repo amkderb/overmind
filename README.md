@@ -19,7 +19,7 @@ Pally here \u2014 this is the v1 build.
 
 Two providers, both built in:
 
-- **OpenRouter (default)** \u2014 you paste an OpenRouter API key (from <https://openrouter.ai>) in `/om config`. Default base URL `https://openrouter.ai/api/v1`, default model `openrouter/auto`; pick any other model id in the same screen.
+- **OpenRouter (default)** \u2014 you paste an OpenRouter API key (from <https://openrouter.ai>) in `/om config`. Default base URL `https://openrouter.ai/api/v1`, default model `z-ai/glm-5.3:free` (free, $0, tool calling + structured output, 1M context). In `/om config`, the "Next free model" button cycles the free $0 fallbacks: `particle-ai/particle-1:free`, `nvidia/nemotron-3.5-super-vl:free`, `openrouter/free` (also the default `z-ai/glm-5.3:free`).
 - **Local model** \u2014 Ollama-style URL (`http://localhost:11434`, or an OpenAI-compatible `.../v1` URL) and model name, set in `/om config`.
 
 With no key/model configured, OverMind still works offline with its built-in English order parser and canned banter.
@@ -34,7 +34,7 @@ With no key/model configured, OverMind still works offline with its built-in Eng
 - `/om explain` \u2014 why it did the last thing (plus the last confirmed plan).
 - `/om undo` \u2014 roll back the last build from its recorded blocks.
 - `/om hud` \u2014 toggle the HUD panel. `H` is the rebindable key for the same.
-- `/om config` \u2014 in-game settings screen (brain, key, model, names, HUD, voice, web hints, auto-eat, fight back).
+- `/om config` \u2014 in-game settings screen (brain, key, model + free model cycler, names, HUD, voice, web hints, auto-eat, fight back).
 - `/om help` \u2014 command list.
 - No come/follow commands in v1.
 

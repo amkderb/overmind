@@ -3,6 +3,7 @@ package com.ace.overmind.client.gui;
 import com.ace.overmind.config.ConfigManager;
 import com.ace.overmind.config.Defaults;
 import com.ace.overmind.config.ModConfig;
+import com.ace.overmind.util.Constants;
 import me.shedaniel.clothconfig2.api.ConfigBuilder;
 import me.shedaniel.clothconfig2.api.ConfigCategory;
 import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
@@ -29,6 +30,7 @@ public final class ClothConfigScreen {
 				.setDefaultValue("")
 				.setSaveConsumer(v -> cfg.apiKey = v == null ? "" : v.trim())
 				.build());
+		ai.addEntry(eb.startTextDescription(Component.literal("Free $0 OpenRouter models: " + String.join(" -> ", Constants.FREE_FALLBACK_MODELS))).build());
 		ai.addEntry(eb.startStrField(Component.literal("OpenRouter model"), cfg.onlineModel == null ? "" : cfg.onlineModel)
 				.setDefaultValue(Defaults.ONLINE_MODEL)
 				.setSaveConsumer(v -> cfg.onlineModel = v == null || v.isBlank() ? Defaults.ONLINE_MODEL : v.trim())
