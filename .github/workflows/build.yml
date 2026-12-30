@@ -55,3 +55,73 @@ jobs:
             --title "OverMind build ${{ github.run_number }}" \
             --notes "Automated CI build of OverMind (${{ github.sha }}). Pally here." \
             --latest || true
+
+  client_game_test:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.4'
+
+      - name: Install Xvfb, Mesa software GL and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb mesa-utils libgl1-mesa-dri libglx-mesa0 libglu1-mesa ffmpeg
+
+      - name: Download Baritone 1.19.0 API (Fabric, MC 26.2)
+        run: |
+          mkdir -p libs
+          curl -fsSL -o libs/baritone-api-fabric-1.19.0.jar \
+            https://github.com/cabaletta/baritone/releases/download/v1.19.0/baritone-api-fabric-1.19.0.jar
+          echo "c415031f0a292f52daa3ae55e86f720e12b3552b  libs/baritone-api-fabric-1.19.0.jar" | sha1sum -c -
+
+      - name: Run client gametest under Xvfb and record video
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          GALLIUM_DRIVER: llvmpipe
+          CI: "true"
+        run: |
+          Xvfb :99 -screen 0 1280x720x24 -nolisten tcp &
+          sleep 2
+          export DISPLAY=:99
+          mkdir -p build/reports
+          ffmpeg -y -f x11grab -framerate 10 -video_size 1280x720 -i :99.0 -t 1800 -pix_fmt yuv420p build/overmind-client-gametest.mp4 >/dev/null 2>&1 &
+          FFMPEG_PID=$!
+          STATUS=0
+          gradle runProductionClientGameTest --no-daemon --stacktrace || STATUS=$?
+          kill -INT $FFMPEG_PID 2>/dev/null || true
+          wait $FFMPEG_PID 2>/dev/null || true
+          exit $STATUS
+
+      - name: Upload screenshots and video
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: overmind-client-gametest
+          if-no-files-found: warn
+          path: |
+            build/run/**/screenshots/**
+            build/overmind-client-gametest.mp4
+            build/test-results/**
+            build/reports/**
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: overmind-client-gametest-logs
+          if-no-files-found: warn
+          path: |
+            build/run/**
+            **/build/reports/
+            **/build/test-results/

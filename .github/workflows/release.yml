@@ -1,0 +1,98 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      MODRINTH_PROJECT_ID: ${{ secrets.MODRINTH_PROJECT_ID }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      CURSEFORGE_PROJECT_ID: ${{ secrets.CURSEFORGE_PROJECT_ID }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.4'
+
+      - name: Download Baritone 1.19.0 API (Fabric, MC 26.2)
+        run: |
+          mkdir -p libs
+          curl -fsSL -o libs/baritone-api-fabric-1.19.0.jar \
+            https://github.com/cabaletta/baritone/releases/download/v1.19.0/baritone-api-fabric-1.19.0.jar
+          echo "c415031f0a292f52daa3ae55e86f720e12b3552b  libs/baritone-api-fabric-1.19.0.jar" | sha1sum -c -
+
+      - name: Build with Gradle
+        run: gradle build --no-daemon --stacktrace
+
+      - name: Resolve version and jar
+        id: meta
+        run: |
+          JAR=$(ls build/libs/overmind-*.jar | grep -v sources | head -n 1)
+          VERSION=$(basename "$JAR" .jar | sed 's/^overmind-//')
+          echo "jar=$JAR" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=${GITHUB_REF_NAME:-v$VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Jar: $JAR  Version: $VERSION"
+
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          JAR="${{ steps.meta.outputs.jar }}"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" "$JAR" \
+              --title "OverMind ${{ steps.meta.outputs.version }}" \
+              --notes "OverMind ${{ steps.meta.outputs.version }} for Minecraft 26.2 (Fabric, Java 25). Requires Fabric API and Baritone 1.19.0; Mod Menu and Cloth Config optional. Pally here." || true
+          gh release upload "$TAG" "$JAR" --clobber || true
+
+      - name: Upload to Modrinth (gated on MODRINTH_TOKEN)
+        if: ${{ env.MODRINTH_TOKEN != '' && env.MODRINTH_PROJECT_ID != '' }}
+        run: |
+          JAR="${{ steps.meta.outputs.jar }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          DATA=$(jq -n \
+            --arg name "OverMind $VERSION" \
+            --arg version "$VERSION" \
+            --arg changelog "OverMind $VERSION for Minecraft 26.2. Requires Fabric API and Baritone 1.19.0. Pally here." \
+            --arg project "$MODRINTH_PROJECT_ID" \
+            '{name:$name, version_number:$version, changelog:$changelog, project_id:$project, version_type:"release", loaders:["fabric"], game_versions:["26.2"], dependencies:[]}')
+          curl -fsS -X POST https://api.modrinth.com/v2/version \
+            -H "Authorization: Bearer $MODRINTH_TOKEN" \
+            -H "User-Agent: amkderb/overmind (Pally)" \
+            -F "data=$DATA;type=application/json" \
+            -F "file=@$JAR" > /dev/null
+          echo "Uploaded $JAR to Modrinth"
+
+      - name: Upload to CurseForge (gated on CURSEFORGE_TOKEN)
+        if: ${{ env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_PROJECT_ID != '' }}
+        run: |
+          JAR="${{ steps.meta.outputs.jar }}"
+          VERSION="${{ steps.meta.outputs.version }}"
+          META=$(jq -n \
+            --arg name "OverMind $VERSION" \
+            --arg changelog "OverMind $VERSION for Minecraft 26.2. Requires Fabric API and Baritone 1.19.0. Pally here." \
+            '{changelog:$changelog, changelogType:"markdown", displayName:$name, releaseType:"release", gameVersions:["26.2","Fabric"]}')
+          curl -fsS -X POST "https://minecraft.curseforge.com/api/projects/$CURSEFORGE_PROJECT_ID/upload" \
+            -H "X-Api-Token: $CURSEFORGE_TOKEN" \
+            -F "metadata=$META;type=application/json" \
+            -F "file=@$JAR" > /dev/null
+          echo "Uploaded $JAR to CurseForge"
