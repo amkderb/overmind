@@ -12,6 +12,14 @@ base {
 
 repositories {
 	// Loom adds the essential maven repositories (Minecraft, Fabric, libraries) automatically.
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+	}
+	maven {
+		name = 'Shedaniel'
+		url = 'https://maven.shedaniel.me/'
+	}
 }
 
 dependencies {
@@ -21,9 +29,26 @@ dependencies {
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 
-	// Baritone 1.19.0 (Fabric, Minecraft 26.2) API. Downloaded by CI into libs/.
-	// Only needed to compile; players install baritone-api-fabric-1.19.0.jar themselves.
-	compileOnly files("libs/baritone-api-fabric-1.19.0.jar")
+	// Baritone 1.19.0 (Fabric, Minecraft 26.2) is a required dependency; CI downloads it into libs/.
+	implementation files("libs/baritone-api-fabric-1.19.0.jar")
+
+	// Optional integrations: compiled against, only loaded if the player installs them.
+	compileOnly "com.terraformersmc:modmenu:20.0.4"
+	compileOnly "me.shedaniel.cloth:cloth-config-fabric:26.2.171"
+
+	// Client gametest runtime uses the production Fabric API jar + Baritone.
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	productionRuntimeMods files("libs/baritone-api-fabric-1.19.0.jar")
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "overmind-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
 }
 
 processResources {
@@ -53,6 +78,16 @@ jar {
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+}
+
+// Headless client gametest (software GL under our own Xvfb in CI so ffmpeg can grab it).
+tasks.register("runProductionClientGameTest", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	jvmArgs.add("-Dfabric.client.gametest")
+	jvmArgs.add("-Dfabric.client.gametest.disableNetworkSynchronizer=true")
+	jvmArgs.add("-Dovermind.gametest=true")
+	jvmArgs.add("-Dovermind.builtinWalker=true")
+	// The CI job starts Xvfb :99 itself and records it with ffmpeg x11grab.
+	useXVFB = false
 }
 
 publishing {

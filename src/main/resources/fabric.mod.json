@@ -3,15 +3,17 @@
 	"id": "overmind",
 	"version": "${version}",
 	"name": "OverMind",
-	"description": "An AI companion that talks with you in chat and plays your own character in vanilla survival: gathers, crafts, builds, eats, fights back and recovers its stuff. No cheats or commands.",
+	"description": "An AI companion that talks with you in chat and plays your own character in vanilla survival: gathers, crafts, smelts, builds, eats, fights back and recovers its stuff. Default brain is OpenRouter (bring an API key) or a local model. No cheats or commands.",
 	"authors": [
 		"Ace",
 		"Pally"
 	],
 	"contact": {
-		"sources": "https://github.com/amkderb/overmind"
+		"sources": "https://github.com/amkderb/overmind",
+		"homepage": "https://openrouter.ai"
 	},
 	"license": "MIT",
+	"icon": "assets/overmind/icon.png",
 	"environment": "client",
 	"entrypoints": {
 		"main": [
@@ -19,15 +21,20 @@
 		],
 		"client": [
 			"com.ace.overmind.client.OverMindClient"
+		],
+		"modmenu": [
+			"com.ace.overmind.client.gui.ModMenuIntegration"
 		]
 	},
 	"depends": {
 		"fabricloader": ">=0.19.0",
 		"minecraft": "~26.2",
 		"java": ">=25",
-		"fabric-api": "*"
+		"fabric-api": "*",
+		"baritone": "*"
 	},
 	"recommends": {
-		"baritone": "*"
+		"modmenu": "*",
+		"cloth-config2": "*"
 	}
 }
